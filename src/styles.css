@@ -71,13 +71,13 @@ button.center-text { display: block; margin: 8px auto 0; }
   margin: 0 0 20px;
   padding: 0 0 14px;
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: space-between;
+  grid-template-columns: 0.9fr 0.9fr 1.3fr;
   gap: 8px 12px;
   border-bottom: 1px solid var(--surface-2);
   font-size: 14px;
 }
-.key li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.key li { white-space: nowrap; }
+.key .dot { margin-right: 7px; }
 
 .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .month h1 span { color: var(--muted); font-weight: 400; }
