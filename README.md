@@ -1,30 +1,35 @@
-# 🏋️ Gym Tracker
+# Gym Tracker
 
-An intelligent, machine-aware gym tracker for the whole family. Unlike generic
-loggers, it remembers *your* machines and settings, suggests what to do each
-time you show up, and progresses your weights automatically.
+A calendar that tells you what to train today, and a log that fills itself as
+you tick sets. It works offline and keeps the log on your phone.
 
-## Status — Phase 1
+## How it works
 
-- **Profiles** — multiple users per install (you, son, wife), one-tap switch, no login.
-- **Onboarding survey** — goal → experience → gym type.
-- **Rule-based starter plan** — a suggested session seeded from your gym type,
-  with sensible starting values for your experience level.
-- **Calendar-free cadence** — rotates upper → lower → full body based on what you
-  last trained, so an irregular schedule never breaks the plan.
-- **Progressive overload** — hit your targets and it nudges the weight up next time.
-- **Add machines on the fly** — log the value you're actually on.
-- **Local-first** — data stays in your browser (IndexedDB); export/import to move
-  between devices. Built behind a `Repository` interface so a synced backend can
-  be added later without touching the UI.
-- **PWA** — installable, works offline at the gym.
+- **Calendar.** The home page. One color per muscle group, with the key at the
+  top. A green line marks a completed day. Missed days stay plain.
+- **Day.** Tap a date for its muscles, a body you can tap, the exercises, the
+  equipment and one line on posture.
+- **Log.** Only a set you tick is saved, and it is saved the moment you tick it.
+  Weights start empty and are then filled in from your last workout.
+- **Rotation.** Muscles rotate over your training days. If you miss a day, the
+  same muscles come up on the next one.
+- **Setup.** Training days, rest length, people, export and restore, and a
+  switch that hides leg work and standing exercises while your legs rest.
 
-### Roadmap
+## The log
 
-2. Equipment library with saved settings + photos
-3. Richer set-by-set logging with last-time autofill
-4. Cadence/progression polish
-5. AI layer (Claude) — generates/adapts plans and reads setting photos
+- It lives in the browser database `gym-log`, on the phone only.
+- **Export** gives a readable JSON file. **Restore** adds what is missing and
+  never changes a workout that is already there.
+- The log from before this version stays in its own database, `gym-tracker`.
+  Its weights are never used, and it is part of the export. Restoring a file can
+  add old records that are missing, and never changes one that is there.
+
+## Next
+
+1. Posture drawings, equipment filter, exercise rotation and custom colors
+2. A copy of the log in a private GitHub repo
+3. A 3D body, if a complete free one turns up
 
 ## Develop
 
@@ -32,16 +37,19 @@ time you show up, and progresses your weights automatically.
 npm install
 npm run dev        # local dev server
 npm run typecheck  # type checking
+npm test           # rules for the plan and the log (Node 22.18 or newer)
 npm run build      # production build (dist/)
 ```
 
-## Architecture
+## Where things are
 
-- `src/types.ts` — storage-agnostic domain model.
-- `src/storage/Repository.ts` — the single persistence contract.
-- `src/storage/idbRepository.ts` — IndexedDB implementation (swap for a synced one later).
-- `src/engine/suggest.ts` — pure rule-based cadence + progression engine
-  (same I/O contract a future AI generator will satisfy).
-- `src/data/exercises.ts` — exercise catalog + gym presets.
-- `src/state/AppContext.tsx` — wires storage + engine to React.
-- `src/components/` — screens.
+- `src/data/` has the exercises, the muscle groups and the body drawing.
+- `src/engine/` has the rules, as pure functions: `plan.ts` decides what a day
+  is for, `log.ts` holds the logging rules, `exportFile.ts` reads and writes the
+  export.
+- `src/storage/` has the new database (`db.ts`) and the old one (`legacy.ts`).
+- `src/state/store.tsx` connects storage and rules to the screens.
+- `src/components/` has the screens.
+
+The body drawing is by ELABBASSI Hicham, under the MIT License. See
+[THIRD_PARTY.md](THIRD_PARTY.md).

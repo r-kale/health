@@ -104,7 +104,7 @@ export function useRestTimer(): RestApi {
   }, [endsAt, remaining]);
 
   const setDuration = useCallback((s: number) => {
-    const v = Math.max(5, s);
+    const v = Math.min(600, Math.max(15, s));
     setDurationState(v);
     localStorage.setItem(KEY, String(v));
   }, []);
@@ -136,41 +136,21 @@ export function useRestTimer(): RestApi {
   return { duration, setDuration, endsAt, remaining, start, skip, bump };
 }
 
-function fmt(s: number): string {
+export function fmt(s: number): string {
   const m = Math.floor(s / 60);
   const r = s % 60;
   return `${m}:${r.toString().padStart(2, "0")}`;
 }
 
-export function RestTimer({ rest }: { rest: RestApi }) {
-  const [editing, setEditing] = useState(false);
-
-  if (rest.endsAt == null) {
-    return (
-      <div className="rest-pref muted">
-        Rest timer:{" "}
-        {editing ? (
-          <span>
-            <button className="sm ghost" onClick={() => rest.setDuration(rest.duration - 15)}>−15s</button>
-            <b style={{ margin: "0 8px" }}>{fmt(rest.duration)}</b>
-            <button className="sm ghost" onClick={() => rest.setDuration(rest.duration + 15)}>+15s</button>
-            <button className="sm" onClick={() => setEditing(false)} style={{ marginLeft: 8 }}>Done</button>
-          </span>
-        ) : (
-          <button className="sm ghost" onClick={() => setEditing(true)}>{fmt(rest.duration)} · change</button>
-        )}
-      </div>
-    );
-  }
-
+/** The countdown, shown only while it runs. Its length is set in Setup. */
+export function RestBar({ rest }: { rest: RestApi }) {
+  if (rest.endsAt == null) return null;
   return (
-    <div className="rest-bar">
+    <div className="rest-bar" role="timer">
+      <span className="muted">Rest</span>
       <span className="rest-time">{fmt(rest.remaining)}</span>
-      <div style={{ display: "flex", gap: 6 }}>
-        <button className="sm ghost" onClick={() => rest.bump(-15)}>−15s</button>
-        <button className="sm ghost" onClick={() => rest.bump(15)}>+15s</button>
-        <button className="sm primary" onClick={rest.skip}>Skip</button>
-      </div>
+      <button onClick={() => rest.bump(15)}>+15 s</button>
+      <button onClick={rest.skip}>Skip</button>
     </div>
   );
 }
