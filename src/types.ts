@@ -1,120 +1,75 @@
 // ---- Domain types -------------------------------------------------------
-// These are deliberately storage-agnostic. The Repository interface
-// (see storage/Repository.ts) is the only thing that touches persistence,
-// so swapping IndexedDB for a synced backend later changes nothing here.
 
-export type Goal = "general" | "strength" | "hypertrophy" | "fatloss";
-export type Experience = "beginner" | "intermediate" | "advanced";
+/** The muscle groups. Each one has a color on the calendar and the body. */
+export type Group = "chest" | "back" | "shoulders" | "arms" | "core" | "legs";
 
-/** High-level "what does your gym have" preset. Seeds the exercise pool. */
-export type GymType = "full" | "machines_cardio" | "free_weights" | "home";
+/** A local calendar day, "YYYY-MM-DD". */
+export type Day = string;
 
-/** Rotation slots the cadence engine cycles through. */
-export type Focus = "upper" | "lower" | "full";
-
-export interface Profile {
+export interface Exercise {
   id: string;
   name: string;
-  goal: Goal;
-  experience: Experience;
-  gymType: GymType;
-  onboarded: boolean;
-  createdAt: number;
+  group: Group;
+  /** What to look for on the gym floor. */
+  gear: string;
+  /** One line on posture. */
+  cue: string;
+  /** Seated and supported, so it stays available while legs are resting. */
+  seated: boolean;
+  /** No weight to enter (push-ups, crunches). */
+  bodyweight?: boolean;
+  /** How far one tap of + or - moves the weight, in kg. */
+  step: number;
 }
 
-/** A piece of equipment the user has confirmed exists in *their* gym. */
-export interface Equipment {
-  id: string;
-  profileId: string;
-  name: string;
-  muscleGroups: string[];
-  /** Flexible saved machine settings: seat height, pin, pad, etc. */
-  settings: { label: string; value: string }[];
-  /** Phase 2: photo of the machine / its setting dials. */
-  photo?: string;
-  source: "preset" | "user";
-  createdAt: number;
-}
-
-/** One logged set: a weight and rep count the user can edit independently. */
+/** A set that was ticked. Sets that were not ticked are never stored. */
 export interface LoggedSet {
-  weight: number;
+  /** When it was ticked (epoch ms). */
+  at: number;
+  /** null for bodyweight exercises. */
+  kg: number | null;
   reps: number;
-  done: boolean;
 }
 
-/** One exercise inside a logged session. */
 export interface LoggedExercise {
-  exerciseId: string;
+  id: string;
   name: string;
-  muscleGroups: string[];
-  /** Unit the value is expressed in (kg, level, min, bw = bodyweight). */
-  unit: string;
-  /** Default targets used to seed the sets. */
-  targetSets: number;
-  targetReps: number;
-  /** Per-set weight + reps. Editable any time, even after marked done. */
+  gear: string;
+  group: Group;
   sets: LoggedSet[];
-  // --- legacy fields kept so sessions logged before per-set logging still read ---
-  /** @deprecated single working value; superseded by per-set weights. */
-  value?: number;
-  /** @deprecated reps per completed set; superseded by `sets`. */
-  completedReps?: number[];
-  /** @deprecated whole-exercise done flag; now derived from `sets`. */
-  done?: boolean;
 }
 
-export interface Session {
+/** One workout per person per day. It exists only once a set is ticked. */
+export interface Workout {
+  /** `${personId}:${day}` */
   id: string;
-  profileId: string;
-  date: number;
-  /** @deprecated kept for older logged sessions; new sessions use dayName. */
-  focus?: Focus;
-  /** Id of the routine day this session came from. */
-  dayId?: string;
-  /** Human label for the session, e.g. "Push", "Legs". */
-  dayName?: string;
+  personId: string;
+  day: Day;
+  /** Muscles the day was meant for. */
+  muscles: Group[];
+  /** Exercise ids the day was meant for. Those without sets were skipped. */
+  planned: string[];
+  /** Place in the rotation, or null when the muscles were hand-picked. */
+  cycleIndex: number | null;
+  startedAt: number;
+  /** Set by "Finish". A past day with sets counts as completed without it. */
+  finishedAt: number | null;
   exercises: LoggedExercise[];
-  completed: boolean;
 }
 
-// ---- Customisable routine ----------------------------------------------
+export interface Settings {
+  personId: string;
+  /** Weekdays to train, 0 = Sunday … 6 = Saturday. */
+  trainDays: number[];
+  /** Hides leg work and anything done standing. */
+  legsResting: boolean;
+  /** Chosen exercises per group; a missing group uses the defaults. */
+  picks: Partial<Record<Group, string[]>>;
+  /** Muscles hand-picked for a single day. */
+  dayMuscles: Record<Day, Group[]>;
+}
 
-/** One training day in the user's routine: an ordered list of exercises. */
-export interface RoutineDay {
+export interface Person {
   id: string;
   name: string;
-  /** Ordered exercise ids (catalog ids or custom equipment ids). */
-  exerciseIds: string[];
-}
-
-export type ScheduleMode = "rotation" | "weekday";
-
-/** A profile's editable routine — order of days and how they're scheduled. */
-export interface Routine {
-  profileId: string;
-  days: RoutineDay[];
-  scheduleMode: ScheduleMode;
-  /**
-   * Weekday assignment for "weekday" mode. Index 0 = Sunday … 6 = Saturday.
-   * Each entry is a RoutineDay id, or null for a rest day.
-   */
-  weekdayMap: (string | null)[];
-}
-
-/** Per-profile cadence state — calendar-free, recovery-by-rotation. */
-export interface RotationState {
-  profileId: string;
-  /** Index into the routine's day list for the next "anytime" session. */
-  cycleIndex: number;
-  /** RoutineDay id -> timestamp last trained, for the "what's due" hint. */
-  lastTrained: Record<string, number>;
-}
-
-/** A saved, reusable workout plan — shared across all profiles on the device. */
-export interface RoutineTemplate {
-  id: string;
-  name: string;
-  days: RoutineDay[];
-  createdAt: number;
 }

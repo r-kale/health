@@ -16,7 +16,7 @@ export default defineConfig(({ command }) => {
         manifest: {
           name: "Gym Tracker",
           short_name: "Gym",
-          description: "Intelligent, machine-aware gym tracker for the whole family.",
+          description: "A training calendar with a log that fills itself as you tick sets.",
           theme_color: "#0f172a",
           background_color: "#0f172a",
           display: "standalone",

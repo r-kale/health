@@ -1,109 +1,51 @@
-import { useState } from "react";
-import { useApp } from "./state/AppContext";
-import { Onboarding } from "./components/Onboarding";
-import { Today } from "./components/Today";
-import { Plan } from "./components/Plan";
-import { History } from "./components/History";
-import { Progress } from "./components/Progress";
-import { ProfileSheet } from "./components/ProfileSheet";
+import { useEffect, useState } from "react";
+import { Calendar } from "./components/Calendar";
+import { DayView } from "./components/DayView";
+import { RestBar, useRestTimer } from "./components/RestTimer";
+import { SetupSheet } from "./components/SetupSheet";
+import { isDay } from "./engine/days";
+import { useStore } from "./state/store";
+import type { Day } from "./types";
 
-type Tab = "today" | "plan" | "history" | "progress";
+/** The open day lives in the address, so the phone's back gesture works. */
+function useOpenDay(): [Day | null, (d: Day | null) => void] {
+  const read = () => {
+    const h = window.location.hash.slice(1);
+    return isDay(h) ? h : null;
+  };
+  const [day, setDay] = useState<Day | null>(read);
+  useEffect(() => {
+    const on = () => {
+      setDay(read());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return [
+    day,
+    (d) => {
+      window.location.hash = d ?? "";
+    },
+  ];
+}
 
 export function App() {
-  const { loading, profiles, currentProfile, createProfile } = useApp();
-  const [tab, setTab] = useState<Tab>("today");
-  const [sheet, setSheet] = useState(false);
-  const [name, setName] = useState("");
-
-  if (loading) {
-    return <div className="center muted">Loading…</div>;
-  }
-
-  // First run — no profiles at all.
-  if (profiles.length === 0) {
-    return (
-      <div className="app">
-        <div className="content center">
-          <div style={{ fontSize: 48 }}>🏋️</div>
-          <h1>Gym Tracker</h1>
-          <p className="sub">
-            Smart, machine-aware training for you and your family. Create a profile to start.
-          </p>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-          />
-          <div style={{ height: 12 }} />
-          <button className="primary block" onClick={() => createProfile(name)}>
-            Get started
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // A profile exists but none is active (e.g. after deselect).
-  if (!currentProfile) {
-    return (
-      <div className="app">
-        <div className="content center">
-          <h1>Pick a profile</h1>
-          <button className="primary" onClick={() => setSheet(true)}>Choose</button>
-        </div>
-        {sheet && <ProfileSheet onClose={() => setSheet(false)} />}
-      </div>
-    );
-  }
-
-  // Onboarding survey for a freshly created profile.
-  if (!currentProfile.onboarded) {
-    return (
-      <div className="app">
-        <Onboarding profile={currentProfile} />
-      </div>
-    );
-  }
-
-  const initial = currentProfile.name.charAt(0).toUpperCase();
+  const { person, problem } = useStore();
+  const [day, openDay] = useOpenDay();
+  const [setup, setSetup] = useState(false);
+  const rest = useRestTimer();
 
   return (
-    <div className="app">
-      <div className="topbar">
-        <div className="brand">
-          Gym Tracker
-          <small>{currentProfile.name}</small>
-        </div>
-        <button className="avatar" onClick={() => setSheet(true)} aria-label="Switch profile">
-          {initial}
-        </button>
-      </div>
-
-      {tab === "today" && <Today key={currentProfile.id} goToPlan={() => setTab("plan")} />}
-      {tab === "plan" && <Plan key={currentProfile.id} />}
-      {tab === "history" && <History />}
-      {tab === "progress" && <Progress />}
-
-      <div className="tabbar">
-        <button className={tab === "today" ? "active" : ""} onClick={() => setTab("today")}>
-          <span className="ic">🏋️</span>
-          Today
-        </button>
-        <button className={tab === "plan" ? "active" : ""} onClick={() => setTab("plan")}>
-          <span className="ic">📋</span>
-          Plan
-        </button>
-        <button className={tab === "history" ? "active" : ""} onClick={() => setTab("history")}>
-          <span className="ic">🗓️</span>
-          History
-        </button>
-        <button className={tab === "progress" ? "active" : ""} onClick={() => setTab("progress")}>
-          <span className="ic">📈</span>
-          Progress
-        </button>
-      </div>
-
-      {sheet && <ProfileSheet onClose={() => setSheet(false)} />}
+    <div className={`app ${rest.endsAt != null ? "resting" : ""}`}>
+      {problem && <div className="problem" role="alert">{problem}</div>}
+      {day ? (
+        <DayView key={`${person.id}:${day}`} day={day} rest={rest} onBack={() => openDay(null)} />
+      ) : (
+        <Calendar onOpen={openDay} onSetup={() => setSetup(true)} />
+      )}
+      {setup && <SetupSheet rest={rest} onClose={() => setSetup(false)} />}
+      <RestBar rest={rest} />
     </div>
   );
 }
