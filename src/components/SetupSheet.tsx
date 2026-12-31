@@ -203,7 +203,8 @@ export function SetupSheet({ rest, onClose }: { rest: RestApi; onClose: () => vo
         , © 2026 Bryl Lim, based on{" "}
         <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic</a>
         , <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
-        Changed here: the pictures are lined up and joined, and the lines made equally thick.
+        Changed here: the pictures are lined up and joined, the lines made equally thick, and some put
+        together from parts. Six machines are drawn by the owner of this app with Gemini.
       </p>
     </Sheet>
   );
