@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Calendar } from "./components/Calendar";
 import { DayView } from "./components/DayView";
 import { RestBar, useRestTimer } from "./components/RestTimer";
 import { SetupSheet } from "./components/SetupSheet";
+import { paintValues } from "./data/groups";
 import { isDay } from "./engine/days";
 import { useStore } from "./state/store";
 import type { Day } from "./types";
@@ -31,13 +32,16 @@ function useOpenDay(): [Day | null, (d: Day | null) => void] {
 }
 
 export function App() {
-  const { person, problem } = useStore();
+  const { person, problem, settings } = useStore();
   const [day, openDay] = useOpenDay();
   const [setup, setSetup] = useState(false);
   const rest = useRestTimer();
 
   return (
-    <div className={`app ${rest.endsAt != null ? "resting" : ""}`}>
+    <div
+      className={`app ${rest.endsAt != null ? "resting" : ""}`}
+      style={paintValues(settings.colors) as CSSProperties}
+    >
       {problem && <div className="problem" role="alert">{problem}</div>}
       {day ? (
         <DayView key={`${person.id}:${day}`} day={day} rest={rest} onBack={() => openDay(null)} />

@@ -20,6 +20,14 @@ export function addDays(day: Day, n: number): Day {
   return toDay(d);
 }
 
+export function daysBetween(a: Day, b: Day): number {
+  return Math.round((fromDay(b).getTime() - fromDay(a).getTime()) / 86_400_000);
+}
+
+export function mondayOf(day: Day): Day {
+  return addDays(day, -((fromDay(day).getDay() + 6) % 7));
+}
+
 export function isDay(s: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && toDay(fromDay(s)) === s;
 }

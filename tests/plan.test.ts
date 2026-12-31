@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { EXERCISES, EXERCISE_BY_ID, DEFAULT_PICKS } from "../src/data/exercises.ts";
 import { GROUPS, groupTitle } from "../src/data/groups.ts";
 import { addSet } from "../src/engine/log.ts";
-import { exercisesFor, picksFor, planForDay, upcomingPlans } from "../src/engine/plan.ts";
+import { planForDay, upcomingPlans } from "../src/engine/plan.ts";
+import { blankSettings, exercisesFor, picksFor } from "../src/engine/rotation.ts";
 import type { Settings, Workout } from "../src/types.ts";
 
 const settings = (over: Partial<Settings> = {}): Settings => ({
-  personId: "p", trainDays: [2, 5], legsResting: true, picks: {}, dayMuscles: {}, ...over,
+  ...blankSettings("p"), ...over,
 });
 
 const workout = (day: string, cycleIndex: number | null, exercise = "lat-pulldown"): Workout =>
@@ -56,14 +57,26 @@ test("while legs rest, no plan or list offers leg work or anything standing", ()
   }
   assert.deepEqual(exercisesFor("legs", s), []);
   for (const g of GROUPS) {
-    for (const id of picksFor(g.id, s)) assert.ok(EXERCISE_BY_ID[id].seated, id);
+    for (let block = 0; block < 6; block++) {
+      for (const id of picksFor(g.id, s, block)) assert.ok(EXERCISE_BY_ID[id].seated, id);
+    }
   }
-  assert.deepEqual(picksFor("back", s), DEFAULT_PICKS.back);
+  assert.deepEqual(picksFor("back", s, 0), ["machine-row"]);
 });
 
 test("legs come back when the switch is off", () => {
   const all = [...upcomingPlans(TUE, "2027-04-30", settings({ legsResting: false }), []).values()];
   assert.ok(all.some((p) => p.muscles.includes("legs")));
+});
+
+test("one, two or three muscles a day, and every muscle comes up", () => {
+  for (const legsResting of [true, false]) {
+    for (const perDay of [1, 2, 3]) {
+      const days = [...upcomingPlans(TUE, "2027-06-30", settings({ perDay, legsResting }), []).values()];
+      assert.ok(days.every((d) => d.muscles.length === perDay && new Set(d.muscles).size === perDay));
+      assert.equal(new Set(days.flatMap((d) => d.muscles)).size, legsResting ? 5 : 6);
+    }
+  }
 });
 
 test("the exercise list is sound", () => {

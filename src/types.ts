@@ -6,12 +6,19 @@ export type Group = "chest" | "back" | "shoulders" | "arms" | "core" | "legs";
 /** A local calendar day, "YYYY-MM-DD". */
 export type Day = string;
 
+/** Gym equipment, as chosen in Setup. */
+export type Kit = "machines" | "cables" | "dumbbells" | "bench" | "mat" | "back-bench";
+
 export interface Exercise {
   id: string;
   name: string;
   group: Group;
   /** What to look for on the gym floor. */
   gear: string;
+  /** Equipment the gym must have for it. */
+  needs: Kit[];
+  /** The kind of movement. Exercises that share it take turns in the rotation. */
+  move: string;
   /** One line on posture. */
   cue: string;
   /** Seated and supported, so it stays available while legs are resting. */
@@ -63,6 +70,20 @@ export interface Settings {
   trainDays: number[];
   /** Hides leg work and anything done standing. */
   legsResting: boolean;
+  /** Main muscles on a training day: 1, 2 or 3. */
+  perDay: number;
+  /** Equipment the gym does not have. */
+  lacks: Kit[];
+  /** Colors changed from the standard ones. */
+  colors: Partial<Record<Group, string>>;
+  /** Exercises change every this many weeks. 0 = never. */
+  rotateWeeks: number;
+  /** Counts the weeks from here instead of from the first workout. */
+  rotateFrom: Day | null;
+  /** Hand-picked turns for an exercise in `picks`, by its id. */
+  turns: Record<string, string[]>;
+  /** The rotation block in which an exercise in `picks` was chosen, if not the first. */
+  since: Record<string, number>;
   /** Chosen exercises per group; a missing group uses the defaults. */
   picks: Partial<Record<Group, string[]>>;
   /** Muscles hand-picked for a single day. */

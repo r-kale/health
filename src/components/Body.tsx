@@ -7,7 +7,7 @@ import {
   FRONT_VIEWBOX,
   type BodyPart,
 } from "../data/bodyPaths";
-import { GROUP_BY_ID } from "../data/groups";
+import { paint } from "../data/groups";
 import type { Group } from "../types";
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
   active: Group[];
   legsResting: boolean;
   onPick: (g: Group) => void;
+  /** The greyed-out legs were tapped. */
+  onResting: () => void;
 }
 
 function Side({
@@ -25,6 +27,7 @@ function Side({
   active,
   legsResting,
   onPick,
+  onResting,
 }: Props & { label: string; viewBox: string; outline: string; parts: BodyPart[] }) {
   return (
     <svg className="body-side" viewBox={viewBox} role="img" aria-label={label}>
@@ -36,7 +39,7 @@ function Side({
           g == null
             ? "var(--body-plain)"
             : active.includes(g)
-              ? GROUP_BY_ID[g].color
+              ? paint(g)
               : open
                 ? "var(--body-idle)"
                 : "var(--body-plain)";
@@ -46,7 +49,7 @@ function Side({
             fill={fill}
             className={open ? "tappable" : undefined}
             data-group={g ?? undefined}
-            onClick={open ? () => onPick(g) : undefined}
+            onClick={g == null ? undefined : open ? () => onPick(g) : onResting}
           >
             {p.paths.map((d, j) => (
               // The clear outline makes thin muscles easier to hit with a thumb.

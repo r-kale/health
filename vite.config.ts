@@ -13,6 +13,8 @@ export default defineConfig(({ command }) => {
       VitePWA({
         registerType: "autoUpdate",
         includeAssets: ["favicon.svg"],
+        // The drawings are saved with the app, so they also play without a connection.
+        workbox: { globPatterns: ["**/*.{js,css,html,svg}"] },
         manifest: {
           name: "Gym Tracker",
           short_name: "Gym",
