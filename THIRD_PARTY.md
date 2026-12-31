@@ -28,3 +28,21 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Exercise drawings
+
+The strips in `public/moves/` are adapted from
+[Workout Guide](https://github.com/bryllim/workout-guide) (commit `aac5992`),
+© 2026 Bryl Lim. It builds on
+[Everkinetic](https://github.com/everkinetic/data). Both are licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so are the
+strips in this repository.
+
+Changes made here:
+
+- The two or three pictures of an exercise are lined up and joined into one
+  strip, from start to finish.
+- Lines were made thicker or thinner so they match within a strip.
+- A dark background was added, and coordinates were rounded.
+- Unusable pictures were left out: the second one of "Pallof Press". "Cable
+  Crunch" mixes two exercises and was split into a seated and a kneeling one.

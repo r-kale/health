@@ -1,7 +1,9 @@
 import type { Day, Group, Person, Settings, Workout } from "../types.ts";
 import { EXERCISES } from "../data/exercises.ts";
-import { GROUPS } from "../data/groups.ts";
+import { GROUPS, PALETTE } from "../data/groups.ts";
+import { KIT } from "../data/kit.ts";
 import { clock, fromDay, isDay } from "./days.ts";
+import { ROTATE_CHOICES, blankSettings, withDefaults } from "./rotation.ts";
 import { skippedNames, workoutId } from "./log.ts";
 
 // ---- Export and restore -------------------------------------------------
@@ -84,10 +86,8 @@ export function buildExport(snap: Snapshot, oldHistory: unknown, now: Date): str
         name: p.name,
         settings: s
           ? {
-              trainDays: s.trainDays,
-              legsResting: s.legsResting,
-              picks: s.picks,
-              dayMuscles: s.dayMuscles,
+              ...withDefaults(p.id, s),
+              personId: undefined,
             }
           : null,
         workouts: snap.workouts
@@ -165,8 +165,27 @@ function settingsFrom(personId: string, x: unknown): Settings | null {
   if (x == null) return null;
   if (!isObj(x) || !isObj(x.picks) || !isObj(x.dayMuscles)) return bad();
   const known = new Set(EXERCISES.map((e) => e.id));
+  // Files from before these settings existed get the defaults.
+  const blank = blankSettings(personId);
+  const byExercise = <T>(v: unknown, read: (t: unknown) => T): Record<string, T> =>
+    v == null
+      ? {}
+      : isObj(v)
+        ? Object.fromEntries(Object.entries(v).filter(([id]) => known.has(id)).map(([id, t]) => [id, read(t)]))
+        : bad();
+  const weeks = x.rotateWeeks == null ? blank.rotateWeeks : num(x.rotateWeeks);
   return {
     personId,
+    perDay: [1, 2, 3].find((n) => n === x.perDay) ?? blank.perDay,
+    lacks: KIT.map((k) => k.id).filter((id) => x.lacks != null && list(x.lacks).includes(id)),
+    colors: Object.fromEntries(
+      Object.entries(x.colors == null ? {} : isObj(x.colors) ? x.colors : bad())
+        .filter(([g, c]) => GROUP_IDS.has(g) && PALETTE.some((p) => p.color === c))
+    ),
+    rotateWeeks: ROTATE_CHOICES.includes(weeks) ? weeks : blank.rotateWeeks,
+    rotateFrom: x.rotateFrom == null ? null : day(x.rotateFrom),
+    turns: byExercise(x.turns, (ids) => strings(ids).filter((i) => known.has(i))),
+    since: byExercise(x.since, (n) => Math.floor(num(n))),
     trainDays: list(x.trainDays).map(num).filter((n) => Number.isInteger(n) && n < 7),
     legsResting: x.legsResting !== false,
     picks: Object.fromEntries(

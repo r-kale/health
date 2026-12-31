@@ -12,7 +12,16 @@ import { EXERCISE_BY_ID } from "../data/exercises.ts";
 import { toDay } from "../engine/days.ts";
 import { buildExport, readExport } from "../engine/exportFile.ts";
 import { addSet, editSet, hasSets, workoutId } from "../engine/log.ts";
-import { exerciseIdsFor, picksFor, planForDay } from "../engine/plan.ts";
+import { planForDay } from "../engine/plan.ts";
+import {
+  blockOf,
+  changeWeeks,
+  choose,
+  chooseTurns,
+  exerciseIdsFor,
+  picksFor,
+  withDefaults,
+} from "../engine/rotation.ts";
 import { db } from "../storage/db.ts";
 import { legacyDump, legacyPeople, legacyRestore } from "../storage/legacy.ts";
 import type { Day, Group, Person, Settings, Workout } from "../types.ts";
@@ -37,7 +46,11 @@ interface Store {
   setFinished: (finished: boolean) => Promise<void>;
 
   setMuscles: (day: Day, muscles: Group[]) => Promise<void>;
-  setPicks: (group: Group, ids: string[]) => Promise<void>;
+  /** Sets the group's exercises. `swapped` is the one that made room, if any. */
+  setPicks: (group: Group, ids: string[], swapped?: string) => Promise<void>;
+  /** Sets what takes turns with an exercise that is on now. */
+  setTurns: (group: Group, id: string, others: string[]) => Promise<void>;
+  setRotateWeeks: (weeks: number) => Promise<void>;
   saveSettings: (change: Partial<Settings>) => Promise<void>;
 
   addPerson: (name: string) => Promise<void>;
@@ -48,14 +61,6 @@ interface Store {
 }
 
 const Ctx = createContext<Store | null>(null);
-
-const blankSettings = (personId: string): Settings => ({
-  personId,
-  trainDays: [2, 5],
-  legsResting: true,
-  picks: {},
-  dayMuscles: {},
-});
 
 const FIRST_NAME = "Me";
 const STILL_TRAINING_MS = 60 * 60_000;
@@ -70,7 +75,7 @@ interface Loaded {
 async function loadPerson(people: Person[], id: string | null): Promise<Loaded> {
   const person = people.find((p) => p.id === id) ?? people[0];
   const [settings, workouts] = await Promise.all([db.settings(person.id), db.workouts(person.id)]);
-  return { people, person, settings: settings ?? blankSettings(person.id), workouts };
+  return { people, person, settings: withDefaults(person.id, settings), workouts };
 }
 
 async function firstLoad(): Promise<Loaded> {
@@ -173,6 +178,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const actions = useMemo(() => {
     const on = (day: Day) => now.current!.workouts.find((w) => w.day === day);
+    const block = () => {
+      const { settings, workouts } = now.current!;
+      return blockOf(todayRef.current, settings, workouts, todayRef.current);
+    };
 
     return {
       async logSet(exerciseId: string, kg: number | null, reps: number) {
@@ -188,7 +197,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             personId: person.id,
             day,
             muscles: plan.muscles.length ? plan.muscles : [e.group],
-            planned: exerciseIdsFor(plan.muscles, settings),
+            planned: exerciseIdsFor(plan.muscles, settings, block()),
             cycleIndex: plan.cycleIndex,
             startedAt: at,
             finishedAt: null,
@@ -221,7 +230,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           await putWorkout({
             ...w,
             muscles,
-            planned: exerciseIdsFor(muscles, now.current!.settings),
+            planned: exerciseIdsFor(muscles, now.current!.settings, block()),
           });
         } else {
           await putSettings({
@@ -230,9 +239,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       },
 
-      async setPicks(group: Group, ids: string[]) {
-        const was = picksFor(group, now.current!.settings);
-        const saved = await putSettings({ picks: { ...now.current!.settings.picks, [group]: ids } });
+      async setPicks(group: Group, ids: string[], swapped?: string) {
+        const { settings } = now.current!;
+        const was = picksFor(group, settings, block());
+        // Today's plan can hold an exercise from before a change in Setup.
+        if (swapped && !was.includes(swapped)) was.push(swapped);
+        const saved = await putSettings(choose(settings, group, block(), ids));
         const w = on(todayRef.current);
         if (saved && w && w.finishedAt == null) {
           // The group keeps its place in the day, so a swap stays where it was.
@@ -242,6 +254,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const muscles = w.muscles.includes(group) ? w.muscles : [...w.muscles, group];
           await putWorkout({ ...w, muscles, planned });
         }
+      },
+
+      async setTurns(group: Group, id: string, others: string[]) {
+        await putSettings(chooseTurns(now.current!.settings, group, block(), id, others));
+      },
+
+      async setRotateWeeks(weeks: number) {
+        const { settings, workouts } = now.current!;
+        await putSettings(changeWeeks(settings, workouts, todayRef.current, weeks));
       },
 
       async saveSettings(change: Partial<Settings>) {

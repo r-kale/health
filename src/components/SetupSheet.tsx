@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
+import { KIT } from "../data/kit";
 import { useStore } from "../state/store";
 import { fmt, type RestApi } from "./RestTimer";
+import { ColorsPage, EquipmentPage, RotationPage } from "./SetupPages";
 import { Sheet } from "./Sheet";
 
 const WEEK = [
@@ -38,6 +40,7 @@ export function SetupSheet({ rest, onClose }: { rest: RestApi; onClose: () => vo
     useStore();
   const [note, setNote] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [page, setPage] = useState<"equipment" | "rotation" | "colors" | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const toggleDay = (d: number) =>
@@ -64,6 +67,10 @@ export function SetupSheet({ rest, onClose }: { rest: RestApi; onClose: () => vo
     }
   };
 
+  if (page === "equipment") return <EquipmentPage onClose={() => setPage(null)} />;
+  if (page === "rotation") return <RotationPage onClose={() => setPage(null)} />;
+  if (page === "colors") return <ColorsPage onClose={() => setPage(null)} />;
+
   return (
     <Sheet title="Setup" onClose={onClose}>
       <h3>Training days</h3>
@@ -76,6 +83,15 @@ export function SetupSheet({ rest, onClose }: { rest: RestApi; onClose: () => vo
             </button>
           );
         })}
+      </div>
+
+      <h3>Muscles per day</h3>
+      <div className="week three">
+        {[1, 2, 3].map((n) => (
+          <button key={n} className={`chip ${n === settings.perDay ? "on" : ""}`} aria-pressed={n === settings.perDay} onClick={() => void saveSettings({ perDay: n })}>
+            {n}
+          </button>
+        ))}
       </div>
 
       <label className="switch">
@@ -98,6 +114,34 @@ export function SetupSheet({ rest, onClose }: { rest: RestApi; onClose: () => vo
           <span className="time">{fmt(rest.duration)}</span>
           <button className="icon" aria-label="Longer rest" onClick={() => rest.setDuration(rest.duration + 15)}>+</button>
         </span>
+      </div>
+
+      <div className="options rows">
+        <button className="option" onClick={() => setPage("equipment")}>
+          <span>
+            <b>Gym equipment</b>
+            <small>
+              {settings.lacks.length
+                ? `Without ${KIT.filter((k) => settings.lacks.includes(k.id)).map((k) => k.label.toLowerCase()).join(", ")}`
+                : "Everything"}
+            </small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+        <button className="option" onClick={() => setPage("rotation")}>
+          <span>
+            <b>Exercise rotation</b>
+            <small>{settings.rotateWeeks ? `New exercises every ${settings.rotateWeeks} weeks` : "Exercises stay the same"}</small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+        <button className="option" onClick={() => setPage("colors")}>
+          <span>
+            <b>Colors</b>
+            <small>{Object.keys(settings.colors).length ? "Your own" : "Standard"}</small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
       </div>
 
       <h3>Who is training</h3>
@@ -152,6 +196,14 @@ export function SetupSheet({ rest, onClose }: { rest: RestApi; onClose: () => vo
           react-native-body-highlighter
         </a>
         , © 2022 ELABBASSI Hicham, MIT License.
+      </p>
+      <p className="credit">
+        Exercise drawings:{" "}
+        <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noreferrer">Workout Guide</a>
+        , © 2026 Bryl Lim, based on{" "}
+        <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic</a>
+        , <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
+        Changed here: the pictures are lined up and joined, and the lines made equally thick.
       </p>
     </Sheet>
   );

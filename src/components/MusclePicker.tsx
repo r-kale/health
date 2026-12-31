@@ -1,7 +1,8 @@
-import { GROUP_BY_ID } from "../data/groups";
-import { exercisesFor, picksFor } from "../engine/plan";
+import { GROUP_BY_ID, paint } from "../data/groups";
+import { blockOf, exercisesFor, picksFor } from "../engine/rotation";
 import { useStore } from "../state/store";
 import type { Group } from "../types";
+import { Thumb } from "./Moves";
 import { Sheet } from "./Sheet";
 
 /**
@@ -16,16 +17,17 @@ export function MusclePicker({
 }: {
   group: Group;
   replacing: string | null;
-  onChange: (ids: string[]) => void;
+  onChange: (ids: string[], swapped?: string) => void;
   onClose: () => void;
 }) {
-  const { settings } = useStore();
-  const picks = picksFor(group, settings);
+  const { settings, workouts, today } = useStore();
+  const picks = picksFor(group, settings, blockOf(today, settings, workouts, today));
   const label = GROUP_BY_ID[group].label;
 
   const tap = (id: string) => {
     if (replacing) {
-      onChange(picks.map((p) => (p === replacing ? id : p)));
+      const next = picks.includes(replacing) ? picks.map((p) => (p === replacing ? id : p)) : [...picks, id];
+      onChange(next, replacing);
       onClose();
     } else {
       onChange(picks.includes(id) ? picks.filter((p) => p !== id) : [...picks, id]);
@@ -39,7 +41,9 @@ export function MusclePicker({
       {settings.legsResting && (
         <p className="muted">Seated exercises only, while legs are resting.</p>
       )}
-      {list.length === 0 && <p className="muted">Nothing else to swap to right now.</p>}
+      {list.length === 0 && (
+        <p>Nothing {replacing ? "else " : ""}fits your equipment and leg settings. You can change both in Setup.</p>
+      )}
       <div className="options">
         {list.map((e) => {
           const on = !replacing && picks.includes(e.id);
@@ -51,11 +55,12 @@ export function MusclePicker({
               disabled={on && picks.length === 1}
               onClick={() => tap(e.id)}
             >
+              <Thumb id={e.id} />
               <span>
                 <b>{e.name}</b>
                 <small>{e.gear}</small>
               </span>
-              {on && <span className="tick" style={{ color: GROUP_BY_ID[group].color }}>✓</span>}
+              {on && <span className="tick" style={{ color: paint(group) }}>✓</span>}
             </button>
           );
         })}

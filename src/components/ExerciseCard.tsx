@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState, type MutableRefObject } from "react";
 import { EXERCISE_BY_ID } from "../data/exercises";
-import { GROUP_BY_ID } from "../data/groups";
+import { paint } from "../data/groups";
 import { TARGET_SETS, lastSets, setLabel, setsOf, suggestSet } from "../engine/log";
 import { useStore } from "../state/store";
 import type { Day, Exercise } from "../types";
+import { Moves } from "./Moves";
 import { SetFields, readDraft, toDraft, type SetDraft } from "./SetFields";
 import { Sheet } from "./Sheet";
 
@@ -23,6 +24,7 @@ interface Props {
 export function ExerciseCard({ id, day, open, live, swappable, onToggle, onSwap, onLogged }: Props) {
   const { workoutOn, workouts, changeSet } = useStore();
   const [editing, setEditing] = useState<number | null>(null);
+  const tried = useRef<Tried | null>(null);
 
   const logged = workoutOn(day)?.exercises.find((e) => e.id === id);
   const known: Exercise | undefined = EXERCISE_BY_ID[id];
@@ -34,7 +36,7 @@ export function ExerciseCard({ id, day, open, live, swappable, onToggle, onSwap,
   return (
     <section className={`ex ${open ? "open" : ""}`}>
       <button className="ex-head" aria-expanded={open} onClick={onToggle}>
-        <i className="dot" style={{ background: group ? GROUP_BY_ID[group].color : undefined }} />
+        <i className="dot" style={{ background: group && paint(group) }} />
         <span>
           <b>{name}</b>
           <small>{known?.gear ?? logged?.gear}</small>
@@ -56,12 +58,13 @@ export function ExerciseCard({ id, day, open, live, swappable, onToggle, onSwap,
 
       {open && (
         <div className="ex-body">
+          {known && <Moves id={id} name={name} />}
           {known && <p className="cue">{known.cue}</p>}
           {previous.length > 0 && (
             <p className="muted">Last time: {previous.map(setLabel).join(", ")}</p>
           )}
           {live && known && (
-            <Next key={sets.length} exercise={known} day={day} onLogged={onLogged} />
+            <Next key={sets.length} exercise={known} day={day} tried={tried} onLogged={onLogged} />
           )}
           {swappable && sets.length === 0 && (
             <button className="link" onClick={onSwap}>Swap exercise</button>
@@ -86,13 +89,31 @@ export function ExerciseCard({ id, day, open, live, swappable, onToggle, onSwap,
   );
 }
 
+/** What was typed for a set, so it is still there if the phone could not save it. */
+interface Tried {
+  n: number;
+  draft: SetDraft;
+}
+
 /** Weight, reps and the one button that logs the next set. */
-function Next({ exercise, day, onLogged }: { exercise: Exercise; day: Day; onLogged: (n: number) => void }) {
+function Next({
+  exercise,
+  day,
+  tried,
+  onLogged,
+}: {
+  exercise: Exercise;
+  day: Day;
+  tried: MutableRefObject<Tried | null>;
+  onLogged: (n: number) => void;
+}) {
   const { workoutOn, workouts, logSet } = useStore();
   const done = setsOf(workoutOn(day), exercise.id);
   const previous = lastSets(workouts, exercise.id, day);
   const bodyweight = !!exercise.bodyweight;
-  const [draft, setDraft] = useState<SetDraft>(() => toDraft(suggestSet(done, previous)));
+  const [draft, setDraft] = useState<SetDraft>(() =>
+    tried.current?.n === done.length + 1 ? tried.current.draft : toDraft(suggestSet(done, previous))
+  );
   const [busy, setBusy] = useState(false);
   const ready = readDraft(draft, bodyweight);
   const n = done.length + 1;
@@ -100,9 +121,12 @@ function Next({ exercise, day, onLogged }: { exercise: Exercise; day: Day; onLog
   const tick = async () => {
     if (!ready || busy) return;
     setBusy(true);
+    tried.current = { n, draft };
     const ok = await logSet(exercise.id, ready.kg, ready.reps);
-    if (ok) onLogged(n);
-    else setBusy(false);
+    if (ok) {
+      tried.current = null;
+      onLogged(n);
+    } else setBusy(false);
   };
 
   return (

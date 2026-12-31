@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
-import { GROUPS, groupTitle } from "../data/groups";
+import { GROUPS, groupTitle, paint } from "../data/groups";
 import { MONTHS, addDays, dayLabel, fromDay, toDay } from "../engine/days";
 import { isDone } from "../engine/log";
 import { cellGroups, upcomingPlans } from "../engine/plan";
 import { useStore } from "../state/store";
 import type { Day } from "../types";
+import { LegsNote } from "./LegsNote";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function Calendar({ onOpen, onSetup }: { onOpen: (d: Day) => void; onSetup: () => void }) {
   const { today, settings, workouts, workoutOn } = useStore();
   const [offset, setOffset] = useState(0);
+  const [asked, setAsked] = useState(false);
 
   const t = fromDay(today);
   const first = new Date(t.getFullYear(), t.getMonth() + offset, 1, 12);
@@ -30,14 +32,23 @@ export function Calendar({ onOpen, onSetup }: { onOpen: (d: Day) => void; onSetu
         {GROUPS.map((g) => {
           const resting = g.id === "legs" && settings.legsResting;
           return (
-            <li key={g.id} className={resting ? "muted" : undefined}>
-              <i className={`dot ${resting ? "hollow" : ""}`} style={{ background: resting ? undefined : g.color }} />
-              {g.label}
-              {resting && " (resting)"}
+            <li key={g.id}>
+              {resting ? (
+                <button className="why" aria-expanded={asked} onClick={() => setAsked(!asked)}>
+                  <i className="dot hollow" />
+                  {g.label} <u>(resting)</u>
+                </button>
+              ) : (
+                <>
+                  <i className="dot" style={{ background: paint(g.id) }} />
+                  {g.label}
+                </>
+              )}
             </li>
           );
         })}
       </ul>
+      {asked && settings.legsResting && <LegsNote />}
 
       <div className="month">
         <h1>
@@ -74,7 +85,7 @@ export function Calendar({ onOpen, onSetup }: { onOpen: (d: Day) => void; onSetu
               <span>{i + 1}</span>
               <span className="dots">
                 {groups.map((g) => (
-                  <i key={g} className="dot" style={{ background: GROUPS.find((x) => x.id === g)!.color }} />
+                  <i key={g} className="dot" style={{ background: paint(g) }} />
                 ))}
               </span>
             </button>

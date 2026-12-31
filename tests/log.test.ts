@@ -5,6 +5,7 @@ import { buildExport, readExport } from "../src/engine/exportFile.ts";
 import {
   addSet, editSet, hasSets, isDone, lastSets, readNumber, skippedNames, suggestSet, trainedGroups,
 } from "../src/engine/log.ts";
+import { blankSettings } from "../src/engine/rotation.ts";
 import type { Settings, Workout } from "../src/types.ts";
 
 const DAY = "2027-03-16";
@@ -63,8 +64,9 @@ test("typed numbers take a comma or a point", () => {
 });
 
 const settings: Settings = {
-  personId: "p", trainDays: [2, 5], legsResting: true,
-  picks: { back: ["high-row-machine"] }, dayMuscles: { [DAY]: ["back"] },
+  ...blankSettings("p"), perDay: 3, lacks: ["cables"], colors: { back: "#ef4444" },
+  rotateWeeks: 6, rotateFrom: "2027-03-01", turns: { "high-row-machine": ["machine-row"] },
+  since: { "high-row-machine": 1 }, picks: { back: ["high-row-machine"] }, dayMuscles: { [DAY]: ["back"] },
 };
 
 test("an export restores to the same log", () => {
@@ -78,6 +80,15 @@ test("an export restores to the same log", () => {
   assert.deepEqual(back.settings, [settings]);
   assert.deepEqual(back.people, [{ id: "p", name: "Sam" }]);
   assert.deepEqual(back.oldHistory, old);
+});
+
+test("a file from before the newer settings still restores", () => {
+  const old = JSON.parse(buildExport({ people: [{ id: "p", name: "R" }], settings: [settings], workouts: [] }, null, new Date()));
+  const s = old.people[0].settings;
+  old.people[0].settings = { trainDays: s.trainDays, legsResting: false, picks: s.picks, dayMuscles: s.dayMuscles };
+  assert.deepEqual(readExport(JSON.stringify(old)).settings, [
+    { ...blankSettings("p"), legsResting: false, picks: s.picks, dayMuscles: s.dayMuscles },
+  ]);
 });
 
 test("a workout past midnight keeps its order", () => {

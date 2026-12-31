@@ -1,5 +1,4 @@
-import { DEFAULT_PICKS, EXERCISES, EXERCISE_BY_ID } from "../data/exercises.ts";
-import type { Day, Exercise, Group, Settings, Workout } from "../types.ts";
+import type { Day, Group, Settings, Workout } from "../types.ts";
 import { addDays, fromDay } from "./days.ts";
 import { hasSets, isDone, trainedGroups } from "./log.ts";
 
@@ -8,24 +7,44 @@ import { hasSets, isDone, trainedGroups } from "./log.ts";
 // still to come. It moves on only when a workout happens, so a missed day
 // needs no fixing: the same muscles come up on the next training day.
 
-const RESTING_CYCLE: Group[][] = [
-  ["chest", "arms"],
-  ["back", "core"],
-  ["shoulders", "arms"],
-  ["chest", "core"],
-  ["back", "arms"],
-  ["shoulders", "core"],
-];
+/** By number of main muscles a day. The first muscle of a day is its main one. */
+const RESTING_CYCLES: Record<number, Group[][]> = {
+  1: [["chest"], ["back"], ["shoulders"], ["arms"], ["core"]],
+  2: [
+    ["chest", "arms"],
+    ["back", "core"],
+    ["shoulders", "arms"],
+    ["chest", "core"],
+    ["back", "arms"],
+    ["shoulders", "core"],
+  ],
+  3: [
+    ["chest", "shoulders", "arms"],
+    ["back", "arms", "core"],
+    ["shoulders", "chest", "core"],
+    ["back", "shoulders", "arms"],
+  ],
+};
 
-const FULL_CYCLE: Group[][] = [
-  ["chest", "arms"],
-  ["legs", "core"],
-  ["back", "arms"],
-  ["shoulders", "core"],
-];
+const FULL_CYCLES: Record<number, Group[][]> = {
+  1: [["chest"], ["legs"], ["back"], ["shoulders"], ["core"], ["arms"]],
+  2: [
+    ["chest", "arms"],
+    ["legs", "core"],
+    ["back", "arms"],
+    ["shoulders", "core"],
+  ],
+  3: [
+    ["chest", "shoulders", "arms"],
+    ["legs", "back", "core"],
+    ["shoulders", "chest", "arms"],
+    ["back", "legs", "core"],
+  ],
+};
 
 export function cycleFor(settings: Settings): Group[][] {
-  return settings.legsResting ? RESTING_CYCLE : FULL_CYCLE;
+  const cycles = settings.legsResting ? RESTING_CYCLES : FULL_CYCLES;
+  return cycles[settings.perDay] ?? cycles[2];
 }
 
 export interface DayPlan {
@@ -91,26 +110,4 @@ export function cellGroups(workout: Workout | undefined, plan: DayPlan | undefin
     return isDone(workout, today) ? trainedGroups(workout) : workout.muscles;
   }
   return plan?.muscles ?? [];
-}
-
-// ---- Which exercises ----------------------------------------------------
-
-/** Everything offered for a group right now. */
-export function exercisesFor(group: Group, settings: Settings): Exercise[] {
-  return EXERCISES.filter((e) => e.group === group && (!settings.legsResting || e.seated));
-}
-
-/** The exercises a group currently uses, always at least one if any fit. */
-export function picksFor(group: Group, settings: Settings): string[] {
-  const allowed = (ids: string[]) =>
-    ids.filter((id) => {
-      const e = EXERCISE_BY_ID[id];
-      return e && e.group === group && (!settings.legsResting || e.seated);
-    });
-  const chosen = allowed(settings.picks[group] ?? []);
-  return chosen.length ? chosen : allowed(DEFAULT_PICKS[group]);
-}
-
-export function exerciseIdsFor(muscles: Group[], settings: Settings): string[] {
-  return muscles.flatMap((g) => picksFor(g, settings));
 }
