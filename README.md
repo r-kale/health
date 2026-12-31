@@ -59,5 +59,5 @@ npm run build      # production build (dist/)
 
 The body drawing is by ELABBASSI Hicham, under the MIT License. The exercise
 drawings are adapted from Workout Guide by Bryl Lim and from Everkinetic, under
-CC BY-SA 4.0, except four made by the owner of this app with Gemini. See
+CC BY-SA 4.0, except six made by the owner of this app with Gemini. See
 [THIRD_PARTY.md](THIRD_PARTY.md).

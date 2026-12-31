@@ -204,7 +204,7 @@ export function SetupSheet({ rest, onClose }: { rest: RestApi; onClose: () => vo
         <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic</a>
         , <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
         Changed here: the pictures are lined up and joined, the lines made equally thick, and some put
-        together from parts. Four machines are drawn by the owner of this app with Gemini.
+        together from parts. Six machines are drawn by the owner of this app with Gemini.
       </p>
     </Sheet>
   );
