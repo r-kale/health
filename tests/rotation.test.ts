@@ -122,6 +122,10 @@ test("two muscles never share a color", () => {
   }
 });
 
+test("every exercise has a drawing", () => {
+  assert.deepEqual(EXERCISES.filter((e) => !DRAWINGS[e.id]).map((e) => e.id), []);
+});
+
 test("every listed drawing is there, credited, and has its pictures", () => {
   const dir = new URL("../public/moves/", import.meta.url);
   for (const [id, d] of Object.entries(DRAWINGS)) {
@@ -129,7 +133,7 @@ test("every listed drawing is there, credited, and has its pictures", () => {
     assert.ok(existsSync(new URL(`${id}.svg`, dir)), id);
     const svg = readFileSync(new URL(`${id}.svg`, dir), "utf8");
     assert.ok(svg.includes(`viewBox="0 0 ${400 * d!.frames} 400"`), id);
-    assert.ok(svg.includes("CC BY-SA 4.0"), id);
+    assert.ok(svg.includes("CC BY-SA 4.0") || svg.includes("Made by the owner of this app"), id);
   }
   assert.equal(readdirSync(dir).length, Object.keys(DRAWINGS).length);
 });

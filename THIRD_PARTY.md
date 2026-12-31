@@ -31,7 +31,7 @@ SOFTWARE.
 
 ## Exercise drawings
 
-The strips in `public/moves/` are adapted from
+Except for the four named at the end, the strips in `public/moves/` are adapted from
 [Workout Guide](https://github.com/bryllim/workout-guide) (commit `aac5992`),
 © 2026 Bryl Lim. It builds on
 [Everkinetic](https://github.com/everkinetic/data). Both are licensed under
@@ -46,3 +46,27 @@ Changes made here:
 - A dark background was added, and coordinates were rounded.
 - Unusable pictures were left out: the second one of "Pallof Press". "Cable
   Crunch" mixes two exercises and was split into a seated and a kneeling one.
+- `cable-crunch`: legs and upper body of two "Cable Crunch" pictures put
+  together, the end position bent from the start, the cable redrawn.
+- `ab-crunch-machine`: the body from "Cable Crunch" without its cable, the end
+  position bent from the start, the machine drawn new.
+- `seated-hammer-curl` and `seated-lateral-raise`: the upper bodies from "Hammer
+  Curl" and "Lateral Raise" on seated legs from Everkinetic, see below.
+
+These come straight from [Everkinetic](https://github.com/everkinetic/data),
+CC BY-SA 4.0, joined into strips with the lines redrawn thicker:
+
+- `seated-dip-machine`: "Tricep Dips using Machine".
+- `seated-db-curl`: "Seated Bicep Curl with Dumbbell". Its legs are also used in
+  `seated-hammer-curl` and `seated-lateral-raise`.
+
+### Made by the owner of this app with Gemini
+
+Split into two pictures each, with the lines redrawn thicker. No licence is
+given for these four here.
+
+- `reverse-pec-deck`
+- `triceps-machine`: weight stack and grip simplified.
+- `incline-press-machine`: a stray mark removed.
+- `high-row-machine`: the machine behind the user was replaced by one in front,
+  and the chest pad raised.

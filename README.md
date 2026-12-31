@@ -8,8 +8,7 @@ you tick sets. It works offline and keeps the log on your phone.
 - **Calendar.** The home page. One color per muscle group, with the key at the
   top. A green line marks a completed day. Missed days stay plain.
 - **Day.** Tap a date for its muscles, a body you can tap, the exercises, the
-  equipment, a looping drawing of the movement and one line on posture. A few
-  exercises have no drawing that fits, and say so.
+  equipment, a looping drawing of the movement and one line on posture.
 - **Log.** Only a set you tick is saved, and it is saved the moment you tick it.
   Weights start empty and are then filled in from your last workout.
 - **Rotation.** Muscles rotate over your training days. If you miss a day, the
@@ -47,7 +46,10 @@ npm run build      # production build (dist/)
 
 - `src/data/` has the exercises, the muscle groups and the body drawing.
 - `public/moves/` has the exercise drawings, named by exercise id and listed in
-  `src/data/drawings.ts`.
+  `src/data/drawings.ts`. To replace one, save the new strip under the same
+  name: start to finish from left to right, each picture 400 by 400, white
+  lines on `#0f172a`. Set `frames` to the number of pictures, and say in
+  `THIRD_PARTY.md` where it comes from.
 - `src/engine/` has the rules, as pure functions: `plan.ts` decides what a day
   is for, `rotation.ts` which exercises it gets, `log.ts` holds the logging rules, `exportFile.ts` reads and writes the
   export.
@@ -56,5 +58,6 @@ npm run build      # production build (dist/)
 - `src/components/` has the screens.
 
 The body drawing is by ELABBASSI Hicham, under the MIT License. The exercise
-drawings are adapted from Workout Guide by Bryl Lim, under CC BY-SA 4.0. See
+drawings are adapted from Workout Guide by Bryl Lim and from Everkinetic, under
+CC BY-SA 4.0, except four made by the owner of this app with Gemini. See
 [THIRD_PARTY.md](THIRD_PARTY.md).

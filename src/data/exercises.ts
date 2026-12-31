@@ -46,7 +46,7 @@ export const EXERCISES: Exercise[] = [
   ex("back", "pulldown", "lat-pulldown", "Lat pulldown", C, true, "Chest up. Pull the elbows down until the bar reaches the upper chest."),
   ex("back", "row", "machine-row", "Chest-supported row machine", M, true, "Chest stays on the pad. Pull the elbows back and squeeze the shoulder blades."),
   ex("back", "pulldown", "close-grip-pulldown", "Close-grip pulldown", C, true, "Palms facing each other. Pull to the upper chest without leaning back."),
-  ex("back", "row", "high-row-machine", "High row machine", M, true, "Reach up fully, then drive the elbows down and back."),
+  ex("back", "row", "high-row-machine", "High row machine", M, true, "Chest stays on the pad. Reach up fully, then drive the elbows down and back."),
   ex("back", "row", "seated-cable-row", "Seated cable row", C, false, "Knees soft, back tall. Pull to the waist without rocking."),
   ex("back", "row", "one-arm-db-row", "One-arm dumbbell row", DB, false, "Hand and knee on the bench, back flat. Pull the elbow towards the hip."),
   ex("back", "extension", "back-extension", "Back extension", BB, false, "Hinge at the hips and rise until the body is straight, not further.", { bodyweight: true }),
